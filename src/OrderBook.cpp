@@ -2,5 +2,5 @@
 
 void thug()
 { 
-    std::cout << "Hi Thug!";
+    std::cout << "Hi Thug! How are you?" << std::endl;
 }
