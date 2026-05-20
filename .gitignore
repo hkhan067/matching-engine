@@ -1,0 +1,32 @@
+# Build folders
+build/
+cmake-build-*/
+
+# Compiled files
+*.o
+*.out
+*.exe
+*.a
+*.so
+*.dylib
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+Makefile
+cmake_install.cmake
+compile_commands.json
+
+# VS Code local settings
+.vscode/
+
+# macOS
+.DS_Store
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Data/output files
+data/*.csv
+results/*.csv
