@@ -3,6 +3,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/matching_engine.dir/src/Order.cpp.o.d"
   "CMakeFiles/matching_engine.dir/src/OrderBook.cpp.o"
   "CMakeFiles/matching_engine.dir/src/OrderBook.cpp.o.d"
+  "CMakeFiles/matching_engine.dir/src/Trade.cpp.o"
+  "CMakeFiles/matching_engine.dir/src/Trade.cpp.o.d"
   "CMakeFiles/matching_engine.dir/src/main.cpp.o"
   "CMakeFiles/matching_engine.dir/src/main.cpp.o.d"
   "matching_engine"

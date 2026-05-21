@@ -1,5 +1,14 @@
 #pragma once
+
 #include <iostream>
+#include <vector>
+#include "Order.h"
 
+class OrderBook
+{
+    public:
 
-void thug();
+    private:
+        std::vector<Order> orders;
+
+};

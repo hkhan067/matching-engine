@@ -184,6 +184,30 @@ src/OrderBook.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/matching_engine.dir/build.make CMakeFiles/matching_engine.dir/src/OrderBook.cpp.s
 .PHONY : src/OrderBook.cpp.s
 
+src/Trade.o: src/Trade.cpp.o
+.PHONY : src/Trade.o
+
+# target to build an object file
+src/Trade.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/matching_engine.dir/build.make CMakeFiles/matching_engine.dir/src/Trade.cpp.o
+.PHONY : src/Trade.cpp.o
+
+src/Trade.i: src/Trade.cpp.i
+.PHONY : src/Trade.i
+
+# target to preprocess a source file
+src/Trade.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/matching_engine.dir/build.make CMakeFiles/matching_engine.dir/src/Trade.cpp.i
+.PHONY : src/Trade.cpp.i
+
+src/Trade.s: src/Trade.cpp.s
+.PHONY : src/Trade.s
+
+# target to generate assembly for a file
+src/Trade.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/matching_engine.dir/build.make CMakeFiles/matching_engine.dir/src/Trade.cpp.s
+.PHONY : src/Trade.cpp.s
+
 src/main.o: src/main.cpp.o
 .PHONY : src/main.o
 
@@ -224,6 +248,9 @@ help:
 	@echo "... src/OrderBook.o"
 	@echo "... src/OrderBook.i"
 	@echo "... src/OrderBook.s"
+	@echo "... src/Trade.o"
+	@echo "... src/Trade.i"
+	@echo "... src/Trade.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"

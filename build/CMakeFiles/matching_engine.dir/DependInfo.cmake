@@ -10,6 +10,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/Users/hkhan067/C++/matching-engine/src/Order.cpp" "CMakeFiles/matching_engine.dir/src/Order.cpp.o" "gcc" "CMakeFiles/matching_engine.dir/src/Order.cpp.o.d"
   "/Users/hkhan067/C++/matching-engine/src/OrderBook.cpp" "CMakeFiles/matching_engine.dir/src/OrderBook.cpp.o" "gcc" "CMakeFiles/matching_engine.dir/src/OrderBook.cpp.o.d"
+  "/Users/hkhan067/C++/matching-engine/src/Trade.cpp" "CMakeFiles/matching_engine.dir/src/Trade.cpp.o" "gcc" "CMakeFiles/matching_engine.dir/src/Trade.cpp.o.d"
   "/Users/hkhan067/C++/matching-engine/src/main.cpp" "CMakeFiles/matching_engine.dir/src/main.cpp.o" "gcc" "CMakeFiles/matching_engine.dir/src/main.cpp.o.d"
   )
 

@@ -9,6 +9,7 @@ add_executable(matching_engine
     src/main.cpp
     src/OrderBook.cpp
     src/Order.cpp
+    src/Trade.cpp
 )
 
 target_include_directories(matching_engine PRIVATE include)
