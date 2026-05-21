@@ -85,12 +85,12 @@ clean: CMakeFiles/matching_engine.dir/clean
 CMakeFiles/matching_engine.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/matching_engine.dir/build.make CMakeFiles/matching_engine.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/matching_engine.dir/build.make CMakeFiles/matching_engine.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/hkhan067/C++/matching-engine/build/CMakeFiles --progress-num=1,2,3 "Built target matching_engine"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/hkhan067/C++/matching-engine/build/CMakeFiles --progress-num=1,2,3,4 "Built target matching_engine"
 .PHONY : CMakeFiles/matching_engine.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/matching_engine.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /Users/hkhan067/C++/matching-engine/build/CMakeFiles 3
+	$(CMAKE_COMMAND) -E cmake_progress_start /Users/hkhan067/C++/matching-engine/build/CMakeFiles 4
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/matching_engine.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /Users/hkhan067/C++/matching-engine/build/CMakeFiles 0
 .PHONY : CMakeFiles/matching_engine.dir/rule
@@ -102,7 +102,7 @@ matching_engine: CMakeFiles/matching_engine.dir/rule
 # codegen rule for target.
 CMakeFiles/matching_engine.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/matching_engine.dir/build.make CMakeFiles/matching_engine.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/hkhan067/C++/matching-engine/build/CMakeFiles --progress-num=1,2,3 "Finished codegen for target matching_engine"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/Users/hkhan067/C++/matching-engine/build/CMakeFiles --progress-num=1,2,3,4 "Finished codegen for target matching_engine"
 .PHONY : CMakeFiles/matching_engine.dir/codegen
 
 # clean rule for target.

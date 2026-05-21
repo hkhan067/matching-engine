@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(matching_engine
     src/main.cpp
     src/OrderBook.cpp
+    src/Order.cpp
 )
 
 target_include_directories(matching_engine PRIVATE include)
