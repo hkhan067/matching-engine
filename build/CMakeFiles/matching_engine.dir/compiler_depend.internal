@@ -3,6 +3,7 @@
 
 CMakeFiles/matching_engine.dir/src/Order.cpp.o
  /Users/hkhan067/C++/matching-engine/src/Order.cpp
+ /Users/hkhan067/C++/matching-engine/include/Order.h
 
 CMakeFiles/matching_engine.dir/src/OrderBook.cpp.o
  /Users/hkhan067/C++/matching-engine/src/OrderBook.cpp
@@ -984,7 +985,12 @@ CMakeFiles/matching_engine.dir/src/OrderBook.cpp.o
  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdarg.h
  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stddef.h
  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdint.h
+ /Users/hkhan067/C++/matching-engine/include/Order.h
  /Users/hkhan067/C++/matching-engine/include/OrderBook.h
+
+CMakeFiles/matching_engine.dir/src/Trade.cpp.o
+ /Users/hkhan067/C++/matching-engine/src/Trade.cpp
+ /Users/hkhan067/C++/matching-engine/include/Trade.h
 
 CMakeFiles/matching_engine.dir/src/main.cpp.o
  /Users/hkhan067/C++/matching-engine/src/main.cpp
@@ -1966,5 +1972,6 @@ CMakeFiles/matching_engine.dir/src/main.cpp.o
  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdarg.h
  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stddef.h
  /Library/Developer/CommandLineTools/usr/lib/clang/21/include/stdint.h
+ /Users/hkhan067/C++/matching-engine/include/Order.h
  /Users/hkhan067/C++/matching-engine/include/OrderBook.h
 
