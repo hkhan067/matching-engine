@@ -1,6 +1,8 @@
 #pragma once
 
-enum OrderType
+#include <ostream>
+
+enum class Side
 {
     Buy,
     Sell
@@ -9,6 +11,9 @@ enum OrderType
 struct Order
 {
     int id;
-    double price;
-    int quantit;
+    Side buyOrSell;
+    int price;
+    int quantity;
 };
+
+std::ostream& operator<<(std::ostream& os, const Order& order);

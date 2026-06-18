@@ -8,33 +8,34 @@
 #include <fstream>
 #include <map>
 #include <unordered_map>
+#include <algorithm>
+#include <string>
+#include <functional>
 
 class OrderBook
 {
     public:
         // Basic functions 
         OrderBook();
-
-        void addOrder(const Order& order);
         
-        void loadOrdersFromCsv(const std::ifstream& filePath);
-        void writeStatsToFile(const std::string& filePath) const;
+        void loadOrdersFromCsvIntoOrder(const std::string& filePath); // read in file path
+        void writeStatsToFile(const std::string& filePath);
         
         void runEngine();
 
-        friend std::ostream & operator<<(std::ostream& os, const Trade& trade);
-        friend std::ostream & operator<<(std::ostream& os, const Order& order);
+        friend std::ostream & operator<<(std::ostream& os, const OrderBook& orders);
     private:
         std::unordered_map<int, Order> ordersByID; // ID fast lookup
         // key: price value: vector of same orders with price also keeps higher price easy acces with std::greater<double>     
-        std::unordered_map<double, std::vector<Order>, std::greater<double>> buyOrders; 
-        std::unordered_map<double, std::vector<Order>> sellOrders; // key: price value: vector of same orders with price
+        std::map<int, std::vector<Order>, std::greater<int>> buyOrders; 
+        std::map<int, std::vector<Order>, std::less<int>> sellOrders; // key: price value: vector of same orders with price
        
         std::vector<Trade> trades; // stores all completed trade information
 
         int tradeIDCounter;
+        static constexpr int MAX_CAPACITY = 1100;
 
         void matchOrder();
         void addTrade(const Order& order1, const Order& order2); // gets used inside matchOrder();
-
+        void addOrder(const Order& order); // add orders into data structures
 };

@@ -1,3 +1,5 @@
+#include <ostream>
+
 struct Trade
 {
     int buyOrderID;
@@ -5,3 +7,5 @@ struct Trade
     double price;
     int quantity;
 };
+
+std::ostream & operator<<(std::ostream& os, const Trade& trade);
