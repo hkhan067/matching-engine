@@ -1,14 +1,51 @@
+# Build folders
+build/
+cmake-build-*/
+out/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# Compiled binaries / object files
+*.o
+*.obj
+*.exe
+*.out
+*.app
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+
+# Debug files
+*.dSYM/
+*.pdb
+
 # VS Code local settings
 .vscode/
 
-# CMake/build outputs
-build/
-cmake-build-*/
-CMakeFiles/
-CMakeCache.txt
-Makefile
-cmake_install.cmake
-compile_commands.json
-
-# macOS metadata
+# Mac system files
 .DS_Store
+.AppleDouble
+.LSOverride
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated data files
+data/orders.csv
+data/results.csv
+data/*.csv
+
+# Keep data folder if needed
+!data/.gitkeep
+
+# Temporary files
+*.tmp
+*.log
