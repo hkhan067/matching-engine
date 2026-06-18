@@ -18,7 +18,9 @@ class OrderBook
         void addOrder(const Order& order);
         
         void loadOrdersFromCsv(const std::ifstream& filePath);
-        void loadOrdersIntoCsv(std::ofstream& file);
+        void writeStatsToFile(const std::string& filePath) const;
+        
+        void runEngine();
 
         friend std::ostream & operator<<(std::ostream& os, const Trade& trade);
         friend std::ostream & operator<<(std::ostream& os, const Order& order);
