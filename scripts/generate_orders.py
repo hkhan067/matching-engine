@@ -14,7 +14,7 @@ def generate_orders():
         
         for orderID in range(1, 1000):
             side = random.choice(["Buy", "Sell"])
-            price = round(random.uniform(90.00, 110.00), 2)
+            price = round(random.uniform(90.00, 110.500), 2)
             quantity = random.randint(1, 100)
             writer.writerow([orderID, side, price, quantity])
     
