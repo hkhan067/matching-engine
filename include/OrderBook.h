@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <string>
 #include <functional>
+#include <deque>
 
 class OrderBook
 {
@@ -26,15 +27,15 @@ class OrderBook
     private:
         std::unordered_map<int, Order> ordersByID; // ID fast lookup
         // key: price value: vector of same orders with price also keeps higher price easy acces with std::greater<double>     
-        std::map<int, std::vector<Order>, std::greater<int>> buyOrders; 
-        std::map<int, std::vector<Order>, std::less<int>> sellOrders; // key: price value: vector of same orders with price
+        std::map<int, std::deque<Order>, std::greater<int>> buyOrders; 
+        std::map<int, std::deque<Order>, std::less<int>> sellOrders; // key: price value: vector of same orders with price
        
         std::vector<Trade> trades; // stores all completed trade information
 
         int tradeIDCounter;
-        static constexpr int MAX_CAPACITY = 1000;
+        static constexpr int MAX_CAPACITY = 10000;
 
-        void matchOrder();
-        void addTrade(const Order& order1, const Order& order2); // gets used inside matchOrder();
+        void matchOrders();
+        void addTrade(const Order& order1, const Order& order2, int tradeQuant, int tradePrice); // gets used inside matchOrder();
         void addOrder(const Order& order); // add orders into data structures
 };
