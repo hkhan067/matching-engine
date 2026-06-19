@@ -41,13 +41,13 @@ Synthetic order generation used:
 - Random price range: `1` to `1000`
 - Random quantity range: `1` to `100`
 
-| Orders | Buy Orders Before | Sell Orders Before | Buy Orders After | Sell Orders After | Matching Time | Overall Time |
-|--------|-------------------|--------------------|------------------|-------------------|---------------|--------------|
-| 10,000 | 4,973 | 5,027 | 2,339 | 2,355 | 0.563542 ms | 22.331 ms |
-| 100,000 | 50,267 | 49,733 | 24,263 | 23,739 | 3.48188 ms | 157.322 ms |
-| 1,000,000 | 499,541 | 500,459 | 248,641 | 250,110 | 32.7785 ms | 1441.07 ms |
+| Orders | Orders Matched | Matching Time | Overall Time |
+|--------|----------------|---------------|--------------|
+| 10,000 | 5,306 | 0.563542 ms | 22.331 ms |
+| 100,000 | 51,998 | 3.48188 ms | 157.322 ms |
+| 1,000,000 | 501,249 | 32.7785 ms | 1441.07 ms |
 
-Matching time measures only the order matching logic. Overall time includes loading orders, running the engine, writing the trade report, and printing output.
+Orders matched is calculated from the decrease in active buy and sell orders after matching. Matching time measures only the order matching logic. Overall time includes loading orders, running the engine, writing the trade report, and printing output.
 
 ## Project Structure
 
