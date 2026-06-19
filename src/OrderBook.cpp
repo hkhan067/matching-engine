@@ -161,6 +161,6 @@ std::ostream &operator<<(std::ostream &os, const OrderBook &orders)
         numOfSellOrders += sellIt->second.size();
     }
     os << "Number of orders: " << orders.ordersByID.size() << "\nNumber of buy orders: " <<
-    numOfBuyOrders << "\nNumber of sell orders: " << numOfSellOrders;
+    numOfBuyOrders << "\nNumber of sell orders: " << numOfSellOrders << "\n";
     return os;
 }

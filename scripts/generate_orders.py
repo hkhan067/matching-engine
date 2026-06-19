@@ -12,9 +12,9 @@ def generate_orders():
         
         writer.writerow(["id", "side", "price", "quantity"])
         
-        for orderID in range(1, 10001):
+        for orderID in range(1, 1000001):
             side = random.choice(["Buy", "Sell"])
-            price = random.randint(90, 110)
+            price = random.randint(1, 1000)
             quantity = random.randint(1, 100)
             writer.writerow([orderID, side, price, quantity])
     

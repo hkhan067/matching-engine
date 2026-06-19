@@ -33,7 +33,7 @@ class OrderBook
         std::vector<Trade> trades; // stores all completed trade information
 
         int tradeIDCounter;
-        static constexpr int MAX_CAPACITY = 10000;
+        static constexpr int MAX_CAPACITY = 100000;
 
         void matchOrders();
         void addTrade(const Order& order1, const Order& order2, int tradeQuant, int tradePrice); // gets used inside matchOrder();
