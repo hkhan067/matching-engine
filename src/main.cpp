@@ -11,9 +11,11 @@ int main()
     // create the order book
     OrderBook book;
     // load orders in from csv
-    book.loadOrdersFromCsvIntoOrder("data/orders.csv");
+    book.loadOrdersFromCsvIntoOrder("../data/orders.csv");
     // run engine
     book.runEngine();
     // print results
     book.writeStatsToFile("data/stats");
+
+    std::cout << book;
 }

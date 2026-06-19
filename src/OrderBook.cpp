@@ -2,6 +2,7 @@
 #include "Order.h"
 
 #include <sstream>
+#include <fstream>
 
 OrderBook::OrderBook() 
     : tradeIDCounter(1)
@@ -69,10 +70,12 @@ void OrderBook::writeStatsToFile(const std::string &filePath)
 
 void OrderBook::runEngine()
 {
+
 }
 
 void OrderBook::matchOrder()
 {
+
 }
 
 void OrderBook::addTrade(const Order &order1, const Order &order2)
@@ -81,6 +84,19 @@ void OrderBook::addTrade(const Order &order1, const Order &order2)
 
 std::ostream &operator<<(std::ostream &os, const OrderBook &orders)
 {
-    // TODO: insert return statement here
+    int numOfBuyOrders = 0;
+    std::map<int, std::vector<Order>, std::greater<int>>::const_iterator buyIt;
+    for (buyIt = orders.buyOrders.begin(); buyIt != orders.buyOrders.end(); ++buyIt)
+    {
+        numOfBuyOrders += buyIt->second.size();
+    }
+    int numOfSellOrders = 0;
+    std::map<int, std::vector<Order>, std::less<int>>::const_iterator sellIt;
+    for (sellIt = orders.sellOrders.begin(); sellIt != orders.sellOrders.end(); ++sellIt)
+    {
+        numOfSellOrders += sellIt->second.size();
+    }
+    os << "Number of orders: " << orders.ordersByID.size() << "\nNumber of buy orders: " <<
+    numOfBuyOrders << "\nNumber of sell orders: " << numOfSellOrders;
     return os;
 }

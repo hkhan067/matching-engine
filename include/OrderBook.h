@@ -5,7 +5,6 @@
 
 #include <iostream>
 #include <vector>
-#include <fstream>
 #include <map>
 #include <unordered_map>
 #include <algorithm>
@@ -33,7 +32,7 @@ class OrderBook
         std::vector<Trade> trades; // stores all completed trade information
 
         int tradeIDCounter;
-        static constexpr int MAX_CAPACITY = 1100;
+        static constexpr int MAX_CAPACITY = 1000;
 
         void matchOrder();
         void addTrade(const Order& order1, const Order& order2); // gets used inside matchOrder();
