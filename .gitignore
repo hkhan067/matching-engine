@@ -2,6 +2,7 @@
 build/
 cmake-build-*/
 out/
+bin/
 
 # CMake generated files
 CMakeFiles/
@@ -22,12 +23,19 @@ compile_commands.json
 *.dylib
 *.dll
 
-# Debug files
+# Debug / release folders and files
+Debug/
+Release/
+x64/
+x86/
 *.dSYM/
 *.pdb
 
 # VS Code local settings
 .vscode/
+
+# Visual Studio local files
+.vs/
 
 # Mac system files
 .DS_Store
@@ -39,9 +47,8 @@ __pycache__/
 *.pyc
 
 # Generated data files
-data/orders.csv
-data/results.csv
 data/*.csv
+data/*.txt
 
 # Keep data folder if needed
 !data/.gitkeep
