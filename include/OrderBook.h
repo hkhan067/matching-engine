@@ -11,6 +11,8 @@
 #include <string>
 #include <functional>
 #include <deque>
+#include <sstream>
+#include <fstream>
 
 class OrderBook
 {
