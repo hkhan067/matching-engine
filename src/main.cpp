@@ -9,6 +9,7 @@ int main()
 {
     // generate orders using python script
 
+
     auto overallStart =
         std::chrono::high_resolution_clock::now();
 
@@ -18,30 +19,31 @@ int main()
     // load orders in from csv
     book.loadOrdersFromCsvIntoOrder("../data/orders.csv");
     
+    std::cout << "Orders Before: " << std::endl;
+    std::cout << book;
     
     // run engine
     auto matchStart =
         std::chrono::high_resolution_clock::now();
 
-    int beforeBuy = book.getBuyOrderCount();
-    int beforeSell = book.getSellOrderCount();
-
     book.runEngine();
-
-    int afterBuy = book.getBuyOrderCount();
-    int afterSell = book.getSellOrderCount();
 
     auto matchEnd =
         std::chrono::high_resolution_clock::now();
+    
+    // print results
+    book.writeStatsToFile("../data/stats.txt");
+    
+    std::cout << "Orders After: " << std::endl;
+    std::cout << book;
 
-    auto overallEnd =
+    std::chrono::high_resolution_clock::time_point overallEnd =
         std::chrono::high_resolution_clock::now();
 
     std::chrono::duration<double, std::milli> matchTime = matchEnd - matchStart;
     std::chrono::duration<double, std::milli> overallTime = overallEnd - overallStart;
 
-    // print results
-    book.writeStatsToFile("../data/stats.txt", beforeBuy, beforeSell, 
-        afterBuy, afterSell, matchTime.count(), overallTime.count());
-    std::cout << "hi";
+    std::cout << std::endl;
+    std::cout << "Matching time: " << matchTime.count() << " ms" << std::endl;
+    std::cout << "Overall time: " << overallTime.count() << " ms" << std::endl;
 }
