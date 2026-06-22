@@ -19,9 +19,15 @@ class OrderBook
     public:
         // Basic functions 
         OrderBook();
+
+        int getTotalOrderCount() const;
+        int getBuyOrderCount() const;
+        int getSellOrderCount() const;
         
         void loadOrdersFromCsvIntoOrder(const std::string& filePath); // read in file path
-        void writeStatsToFile(const std::string& filePath);
+        void writeStatsToFile(const std::string& filePath, int beforeBuyCount, 
+        int beforeSellCount, int afterBuyCount, int afterSellCount, double matchTime, 
+        double overallTime) const;
         
         void runEngine();
 
@@ -40,4 +46,5 @@ class OrderBook
         void matchOrders();
         void addTrade(const Order& order1, const Order& order2, int tradeQuant, int tradePrice); // gets used inside matchOrder();
         void addOrder(const Order& order); // add orders into data structures
+        std::string formatNumberWithCommas(long long number) const;
 };

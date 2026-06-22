@@ -20,6 +20,29 @@ void OrderBook::addOrder(const Order &order)
     }
 }
 
+std::string OrderBook::formatNumberWithCommas(long long number) const
+{
+    std::string digits = std::to_string(number);
+    std::string result;
+
+    int count = 0;
+
+    for (int i = static_cast<int>(digits.size()) - 1; i >= 0; --i)
+    {
+        result.push_back(digits[i]);
+        ++count;
+
+        if (count % 3 == 0 && i != 0)
+        {
+            result.push_back(',');
+        }
+    }
+
+    std::reverse(result.begin(), result.end());
+
+    return result;
+}
+
 void OrderBook::loadOrdersFromCsvIntoOrder(const std::string& filePath)
 {
     std::ifstream inputFile(filePath); 
@@ -60,7 +83,9 @@ void OrderBook::loadOrdersFromCsvIntoOrder(const std::string& filePath)
     inputFile.close();
 }
 
-void OrderBook::writeStatsToFile(const std::string &filePath)
+void OrderBook::writeStatsToFile(const std::string &filePath, int beforeBuyCount, 
+    int beforeSellCount, int afterBuyCount, int afterSellCount, double matchTime, 
+double overallTime) const
 {
     std::ofstream outputFile(filePath);
     if (!outputFile.is_open())
@@ -68,14 +93,115 @@ void OrderBook::writeStatsToFile(const std::string &filePath)
         std::cout << "Could not open output file: " << filePath << std::endl;
         return;
     }
-
-    outputFile << "Trade information: " << std::endl;
-    for (size_t i = 0; i < trades.size(); ++i)
+    
+    int userInput = 0;
+    
+    while (true)
     {
-        outputFile << (i + 1) << ". Buy order ID: " << trades[i].buyOrderID 
+        std::cout << "Please select report type: " << std::endl;
+        std::cout << "1. Summary only" << std::endl;
+        std::cout << "2. Full trade report" << std::endl;
+        std::cout << "3. Benchmark only" << std::endl;
+        std::cout << "4. Order book snapshot" << std::endl;
+        std::cout << "Enter choice: ";
+        
+        std::cin >> userInput;
+        
+        if (std::cin.fail())
+        {
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+            std::cout << "Invalid input. Please enter a number from 1 to 4." << std::endl;
+        }
+        else if (userInput < 1 || userInput > 4)
+        {
+            std::cout << "Invalid choice. Please enter a number from 1 to 4." << std::endl;
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    if (userInput == 1)
+    {
+        std::cout << "Summary only selected." << std::endl;
+
+        outputFile << "SUMMARY REPORT" << std::endl << std::endl;
+
+        outputFile << "Orders loades: " << ordersByID.size() << std::endl;
+        outputFile << "Buy orders before: " << beforeBuyCount << std::endl;
+        outputFile << "Sell orders before: " << beforeSellCount << std::endl << std::endl;
+        
+        outputFile << "Buy orders after: " << afterBuyCount << std::endl;
+        outputFile << "Sell orders after: " << afterSellCount << std::endl;
+
+        outputFile << "Matching time: " << matchTime << " ms" << std::endl;
+        outputFile << "Overall time: " << overallTime << " ms" << std::endl;
+    }
+    else if (userInput == 2)
+    {
+        std::cout << "Full trade report selected." << std::endl;
+
+        outputFile << "FULL TRADE REPORT" << std::endl << std::endl;
+
+        for (size_t i = 0; i < trades.size(); ++i)
+        {
+            outputFile << (i + 1) << ". Buy order ID: " << trades[i].buyOrderID 
                    << " | Sell order ID: " << trades[i].sellOrderID 
                    << " | Price: " << trades[i].price 
                    << " | Quantity: " << trades[i].quantity << std::endl;
+        }
+    }
+    else if (userInput == 3)
+    {
+        double matchingSeconds = matchTime / 1000.0;
+
+        long long ordersLoaded = static_cast<long long>(getTotalOrderCount());
+        long long tradesExecuted = static_cast<long long>(trades.size());
+
+        long long ordersPerSec = 0;
+        long long tradesPerSec = 0;
+
+        if (matchingSeconds > 0.0)
+        {
+            ordersPerSec = static_cast<long long>((ordersLoaded / matchingSeconds) + 0.5);
+            tradesPerSec = static_cast<long long>((tradesExecuted / matchingSeconds) + 0.5);
+        }
+
+        std::cout << "Benchmark only selected." << std::endl;
+
+        outputFile << "BENCHMARK REPORT" << std::endl << std::endl;
+
+        outputFile << "Orders loaded: " << formatNumberWithCommas(ordersLoaded) << std::endl;
+        outputFile << "Trades executed: " << formatNumberWithCommas(tradesExecuted) << std::endl;
+        outputFile << "Matching time: " << matchTime << " ms" << std::endl;
+        outputFile << "Orders per second: " << formatNumberWithCommas(ordersPerSec) << std::endl;
+        outputFile << "Trades per second: " << formatNumberWithCommas(tradesPerSec) << std::endl;
+    }
+    else if (userInput == 4)
+    {
+        std::cout << "Order book snapshot selected." << std::endl;
+
+        outputFile << "ORDER BOOK SNAPSHOT" << std::endl;
+
+        outputFile << "Remaining buy side: " << std::endl;
+
+        std::map<int, std::deque<Order>, std::greater<int>>::const_iterator buyIt;
+        for (buyIt = buyOrders.cbegin(); buyIt != buyOrders.cend(); ++buyIt)
+        {
+            int totalQuantity = 0;
+            std::deque<Order>::const_iterator it;
+            for (it = buyIt->second.begin(); it != buyIt->second.end(); ++it)
+            {
+                totalQuantity += it->quantity;
+            }
+            outputFile << "Price " << buyIt->first 
+                      << " | Orders: " << static_cast<int>(buyIt->second.size())
+                      << " | Total Quantity: " << totalQuantity
+                      << std::endl;
+        }
     }
 }
 
@@ -83,6 +209,33 @@ void OrderBook::writeStatsToFile(const std::string &filePath)
 void OrderBook::runEngine()
 {
     matchOrders();
+}
+
+int OrderBook::getTotalOrderCount() const
+{
+    return static_cast<int>(ordersByID.size());
+}
+
+int OrderBook::getBuyOrderCount() const
+{
+    int numBuyOrders = 0;
+    std::map<int, std::deque<Order>, std::greater<int>>::const_iterator buyIt;
+    for (buyIt = buyOrders.begin(); buyIt != buyOrders.end(); ++buyIt)
+    {
+        numBuyOrders += buyIt->second.size();
+    }
+    return numBuyOrders;
+}
+
+int OrderBook::getSellOrderCount() const
+{
+    int numSellOrders = 0;
+    std::map<int, std::deque<Order>, std::less<int>>::const_iterator sellIt;
+    for (sellIt = sellOrders.begin(); sellIt != sellOrders.end(); ++sellIt)
+    {
+        numSellOrders += sellIt->second.size();
+    }
+    return numSellOrders;
 }
 
 void OrderBook::matchOrders()
@@ -145,19 +298,7 @@ void OrderBook::addTrade(const Order &buyOrder, const Order &sellOrder, int trad
 
 std::ostream &operator<<(std::ostream &os, const OrderBook &orders)
 {
-    int numOfBuyOrders = 0;
-    std::map<int, std::deque<Order>, std::greater<int>>::const_iterator buyIt;
-    for (buyIt = orders.buyOrders.begin(); buyIt != orders.buyOrders.end(); ++buyIt)
-    {
-        numOfBuyOrders += buyIt->second.size();
-    }
-    int numOfSellOrders = 0;
-    std::map<int, std::deque<Order>, std::less<int>>::const_iterator sellIt;
-    for (sellIt = orders.sellOrders.begin(); sellIt != orders.sellOrders.end(); ++sellIt)
-    {
-        numOfSellOrders += sellIt->second.size();
-    }
-    os << "Number of orders: " << orders.ordersByID.size() << "\nNumber of buy orders: " <<
-    numOfBuyOrders << "\nNumber of sell orders: " << numOfSellOrders << "\n";
+    os << "Number of orders: " << orders.getTotalOrderCount() << "\nNumber of buy orders: " <<
+    orders.getBuyOrderCount() << "\nNumber of sell orders: " << orders.getSellOrderCount() << "\n";
     return os;
 }
