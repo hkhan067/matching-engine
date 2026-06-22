@@ -43,4 +43,5 @@ int main()
     // print results
     book.writeStatsToFile("../data/stats.txt", beforeBuy, beforeSell, 
         afterBuy, afterSell, matchTime.count(), overallTime.count());
+    std::cout << "hi";
 }
