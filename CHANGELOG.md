@@ -2,12 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [v1.1.0]
 
 ### Added
 
 * Added expanded stats reporting through `writeStatsToFile`.
-* Added report-style output for benchmark results.
+* Added benchmark report output for measuring matching engine performance.
 * Added helper functions for retrieving order book counts:
 
   * `getTotalOrderCount() const`
@@ -28,8 +28,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-* Improved `writeStatsToFile` so it can generate cleaner report output instead of only writing basic raw stats.
-* Updated benchmark output to display large values as full comma-formatted numbers instead of scientific notation.
+* Improved `writeStatsToFile` so it generates cleaner report-style output instead of only writing basic raw stats.
+* Updated large benchmark values to display as full comma-formatted numbers instead of scientific notation.
 * Changed throughput values from raw `double` output to rounded whole-number output using `long long`.
 * Improved readability of generated stats files for GitHub documentation and README benchmarking.
 
@@ -47,4 +47,70 @@ Trades per second: 15,741,900
 
 ### Notes
 
-This update makes the matching engine’s benchmark output easier to read, easier to compare across runs, and more useful for documenting performance results.
+This release improves reporting and benchmarking visibility, making the matching engine’s performance easier to read, compare, and document.
+
+---
+
+## [v1.0.0]
+
+### Added
+
+* Built the first working version of the C++ limit order book matching engine.
+* Added core `Order` structure for storing:
+
+  * Order ID
+  * Side
+  * Price
+  * Quantity
+* Added core `Trade` structure for recording executed trades.
+* Added `OrderBook` class to manage buy orders, sell orders, matching logic, and trade records.
+* Added buy-side order book using `std::map<int, std::deque<Order>, std::greater<int>>`.
+* Added sell-side order book using `std::map<int, std::deque<Order>>`.
+* Added price-time priority behavior:
+
+  * Best buy price is matched first.
+  * Best sell price is matched first.
+  * Orders at the same price are processed in FIFO order using `std::deque`.
+* Added limit order matching logic using best bid and best ask.
+* Added support for partial fills.
+* Added support for removing fully filled orders from the book.
+* Added trade recording for each matched buy/sell pair.
+* Added CSV order loading through file input.
+* Added Python script for generating synthetic order flow.
+* Added benchmark testing with generated order datasets.
+* Added basic stats output to a file.
+* Added CMake build setup.
+* Added project folder structure using separate `include/`, `src/`, `scripts/`, and `data/` directories.
+
+### Implemented
+
+* Matching condition:
+
+  * Buy orders match sell orders when the best buy price is greater than or equal to the best sell price.
+* Trade execution:
+
+  * Trade quantity is based on the smaller remaining quantity between the buy and sell order.
+  * Filled quantities are subtracted from both orders.
+  * Fully filled orders are removed from their price level.
+  * Empty price levels are erased from the order book.
+* CSV parsing:
+
+  * Reads generated orders from `orders.csv`.
+  * Converts each CSV row into an `Order`.
+  * Adds each order into the correct side of the book.
+* Benchmark timing:
+
+  * Measures matching engine runtime.
+  * Supports testing on larger generated order files.
+
+### Example Benchmark Results
+
+```text
+10,000 orders: ~0.56 ms matching time
+100,000 orders: ~3.48 ms matching time
+1,000,000 orders: ~32.8 ms matching time
+```
+
+### Notes
+
+This release establishes the core matching engine architecture. The project now supports loading synthetic order flow, matching buy and sell orders using price-time priority, recording trades, handling partial fills, and benchmarking performance.
