@@ -17,14 +17,13 @@
 class OrderBook
 {
     public:
-        // Basic functions 
         OrderBook();
 
         int getTotalOrderCount() const;
         int getBuyOrderCount() const;
         int getSellOrderCount() const;
         
-        void loadOrdersFromCsvIntoOrder(const std::string& filePath); // read in file path
+        void loadOrdersFromCsvIntoOrder(const std::string& filePath);
         
         void writeStatsToFile(
             const std::string& filePath,
@@ -39,18 +38,17 @@ class OrderBook
 
         friend std::ostream & operator<<(std::ostream& os, const OrderBook& orders);
     private:
-        std::unordered_map<int, Order> ordersByID; // ID fast lookup
-        // key: price value: vector of same orders with price also keeps higher price easy acces with std::greater<double>     
+        std::unordered_map<int, Order> ordersByID;
         std::map<int, std::deque<Order>, std::greater<int>> buyOrders; 
-        std::map<int, std::deque<Order>, std::less<int>> sellOrders; // key: price value: vector of same orders with price
+        std::map<int, std::deque<Order>, std::less<int>> sellOrders;
        
-        std::vector<Trade> trades; // stores all completed trade information
+        std::vector<Trade> trades;
 
         int tradeIDCounter;
         static constexpr int MAX_CAPACITY = 100000;
 
         void matchOrders();
-        void addTrade(const Order& order1, const Order& order2, int tradeQuant, int tradePrice); // gets used inside matchOrder();
-        void addOrder(const Order& order); // add orders into data structures
+        void addTrade(const Order& order1, const Order& order2, int tradeQuant, int tradePrice);
+        void addOrder(const Order& order);
         std::string formatNumberWithCommas(long long number) const;
 };

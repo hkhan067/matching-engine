@@ -56,8 +56,8 @@ void OrderBook::loadOrdersFromCsvIntoOrder(const std::string& filePath)
     }
 
     std::string line;
-    std::getline(inputFile, line); // skips first line, "id,side,price,quantity"
-    while (std::getline(inputFile, line)) // reads data in line by line
+    std::getline(inputFile, line);
+    while (std::getline(inputFile, line))
     {
         Order currentOrder;
         std::stringstream ss(line);
