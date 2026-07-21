@@ -1,6 +1,8 @@
 #include "OrderBook.h"
 #include "Order.h"
 
+#include <limits>
+
 OrderBook::OrderBook() 
     : tradeIDCounter(1)
 {
@@ -25,14 +27,14 @@ std::string OrderBook::formatNumberWithCommas(long long number) const
     std::string digits = std::to_string(number);
     std::string result;
 
-    int count = 0;
+    std::size_t count = 0;
 
-    for (int i = static_cast<int>(digits.size()) - 1; i >= 0; --i)
+    for (std::size_t i = digits.size(); i > 0; --i)
     {
-        result.push_back(digits[i]);
+        result.push_back(digits[i - 1]);
         ++count;
 
-        if (count % 3 == 0 && i != 0)
+        if (count % 3 == 0 && i != 1)
         {
             result.push_back(',');
         }
@@ -83,9 +85,14 @@ void OrderBook::loadOrdersFromCsvIntoOrder(const std::string& filePath)
     inputFile.close();
 }
 
-void OrderBook::writeStatsToFile(const std::string &filePath, int beforeBuyCount, 
-    int beforeSellCount, int afterBuyCount, int afterSellCount, double matchTime, 
-double overallTime) const
+void OrderBook::writeStatsToFile(
+    const std::string &filePath,
+    int beforeBuyCount,
+    int beforeSellCount,
+    int afterBuyCount,
+    int afterSellCount,
+    double matchTime,
+    double loadToMatchTime) const
 {
     std::ofstream outputFile(filePath);
     if (!outputFile.is_open())
@@ -130,7 +137,7 @@ double overallTime) const
 
         outputFile << "SUMMARY REPORT" << std::endl << std::endl;
 
-        outputFile << "Orders loades: " << ordersByID.size() << std::endl;
+        outputFile << "Orders loaded: " << ordersByID.size() << std::endl;
         outputFile << "Buy orders before: " << beforeBuyCount << std::endl;
         outputFile << "Sell orders before: " << beforeSellCount << std::endl << std::endl;
         
@@ -138,7 +145,8 @@ double overallTime) const
         outputFile << "Sell orders after: " << afterSellCount << std::endl;
 
         outputFile << "Matching time: " << matchTime << " ms" << std::endl;
-        outputFile << "Overall time: " << overallTime << " ms" << std::endl;
+        outputFile << "Load-to-match completion time: "
+                   << loadToMatchTime << " ms" << std::endl;
     }
     else if (userInput == 2)
     {
@@ -166,25 +174,31 @@ double overallTime) const
 
         if (matchingSeconds > 0.0)
         {
-            ordersPerSec = static_cast<long long>((ordersLoaded / matchingSeconds) + 0.5);
-            tradesPerSec = static_cast<long long>((tradesExecuted / matchingSeconds) + 0.5);
+            ordersPerSec = static_cast<long long>(
+                (static_cast<double>(ordersLoaded) / matchingSeconds) + 0.5);
+            tradesPerSec = static_cast<long long>(
+                (static_cast<double>(tradesExecuted) / matchingSeconds) + 0.5);
         }
 
         std::cout << "Benchmark only selected." << std::endl;
 
         outputFile << "BENCHMARK REPORT" << std::endl << std::endl;
 
-        outputFile << "Orders loaded: " << formatNumberWithCommas(ordersLoaded) << std::endl;
-        outputFile << "Trades executed: " << formatNumberWithCommas(tradesExecuted) << std::endl;
+        outputFile << "Preloaded orders: "
+                   << formatNumberWithCommas(ordersLoaded) << std::endl;
+        outputFile << "Trade executions: "
+                   << formatNumberWithCommas(tradesExecuted) << std::endl;
         outputFile << "Matching time: " << matchTime << " ms" << std::endl;
-        outputFile << "Orders per second: " << formatNumberWithCommas(ordersPerSec) << std::endl;
-        outputFile << "Trades per second: " << formatNumberWithCommas(tradesPerSec) << std::endl;
+        outputFile << "Input orders per matching second: "
+                   << formatNumberWithCommas(ordersPerSec) << std::endl;
+        outputFile << "Trade executions per second: "
+                   << formatNumberWithCommas(tradesPerSec) << std::endl;
     }
     else if (userInput == 4)
     {
         std::cout << "Order book snapshot selected." << std::endl;
 
-        outputFile << "ORDER BOOK SNAPSHOT" << std::endl;
+        outputFile << "ORDER BOOK SNAPSHOT" << std::endl << std::endl;
 
         outputFile << "Remaining buy side: " << std::endl;
 
@@ -201,6 +215,23 @@ double overallTime) const
                       << " | Orders: " << static_cast<int>(buyIt->second.size())
                       << " | Total Quantity: " << totalQuantity
                       << std::endl;
+        }
+
+        outputFile << std::endl << "Remaining sell side: " << std::endl;
+
+        std::map<int, std::deque<Order>, std::less<int>>::const_iterator sellIt;
+        for (sellIt = sellOrders.cbegin(); sellIt != sellOrders.cend(); ++sellIt)
+        {
+            int totalQuantity = 0;
+            std::deque<Order>::const_iterator it;
+            for (it = sellIt->second.begin(); it != sellIt->second.end(); ++it)
+            {
+                totalQuantity += it->quantity;
+            }
+            outputFile << "Price " << sellIt->first
+                       << " | Orders: " << static_cast<int>(sellIt->second.size())
+                       << " | Total Quantity: " << totalQuantity
+                       << std::endl;
         }
     }
 }

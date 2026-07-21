@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.2.0]
+
+### Added
+
+* Added configurable, deterministic synthetic-order generation with a default seed of 42.
+* Added a benchmark harness with warmups, repeated fresh-process runs, median/range output,
+  raw timings, and a dataset SHA-256 checksum.
+* Added a small tracked CSV workload for quick manual runs.
+* Added documented build, run, input, report, and benchmark instructions.
+
+### Changed
+
+* Isolated the benchmark timer around `runEngine()` and switched to a monotonic clock.
+* Replaced the historical unoptimized benchmark table with a seeded CMake Release benchmark.
+* Added command-line input and output paths to remove build-directory assumptions.
+* Lowered the minimum CMake version to 3.20 and enabled portable warning flags.
+* Clarified benchmark labels so input-equivalent rate is distinct from trade-execution rate.
+
+### Fixed
+
+* Corrected the generator's off-by-one error so `--orders 1000000` emits exactly one million
+  data rows.
+* Added the sell side to the order-book snapshot report.
+* Corrected summary-report wording and removed stray console output.
+
+### Verified Release Benchmark
+
+The canonical seed-42 workload contains 1,000,000 preloaded orders and produces 495,311
+trade executions. On an Apple M5 Pro, 30 measured runs after three warmups produced a
+3.748 ms median matching time with a 3.608-4.390 ms observed range.
+
+The benchmark values in older release entries are retained as historical default-build
+results and are not directly comparable to the v1.2.0 Release benchmark.
+
+---
+
 ## [v1.1.0]
 
 ### Added

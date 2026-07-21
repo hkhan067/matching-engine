@@ -1,5 +1,6 @@
 # Build folders
 build/
+build-*/
 cmake-build-*/
 out/
 bin/
@@ -49,7 +50,6 @@ __pycache__/
 # Generated data/output files
 data/*
 !data/.gitkeep
-!data/sample_orders.csv
 
 # Benchmark/report outputs
 reports/
@@ -57,6 +57,7 @@ benchmarks/
 results/
 *.csv
 *.tsv
+!data/sample_orders.csv
 
 # Temporary files
 *.tmp

@@ -26,9 +26,14 @@ class OrderBook
         
         void loadOrdersFromCsvIntoOrder(const std::string& filePath); // read in file path
         
-        void writeStatsToFile(const std::string& filePath, int beforeBuyCount, 
-        int beforeSellCount, int afterBuyCount, int afterSellCount, double matchTime, 
-        double overallTime) const;
+        void writeStatsToFile(
+            const std::string& filePath,
+            int beforeBuyCount,
+            int beforeSellCount,
+            int afterBuyCount,
+            int afterSellCount,
+            double matchTime,
+            double loadToMatchTime) const;
         
         void runEngine();
 
