@@ -11,7 +11,7 @@ int main(int argc, char* argv[])
     using BenchmarkClock = std::chrono::steady_clock;
 
     const std::string ordersPath = argc > 1 ? argv[1] : "data/orders.csv";
-    const std::string statsPath = argc > 2 ? argv[2] : "data/stats.txt";
+    const std::string statsPath = argc > 2 ? argv[2] : "data/benchmark_stats.txt";
 
     auto overallStart =
         BenchmarkClock::now();

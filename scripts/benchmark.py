@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 ROOT_PATH = Path(__file__).resolve().parent.parent
-BINARY_PATH = ROOT_PATH / "build-release/matching_engine"
+BINARY_PATH = ROOT_PATH / "build/matching_engine"
 ORDERS_PATH = ROOT_PATH / "data/orders.csv"
 REPORT_PATH = ROOT_PATH / "data/benchmark_stats.txt"
 WARMUP_RUNS = 5

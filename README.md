@@ -1,81 +1,49 @@
 # C++ Limit Order Book Matching Engine
 
-A single-threaded C++20 batch matching engine that loads limit orders from CSV,
-organizes them by best-price/FIFO priority, executes crossed orders with partial-fill
-support, and records every trade.
-
-This project focuses on order-book data structures, matching semantics, reproducible
-workload generation, and honest performance measurement. All orders are loaded before
-the matching pass begins; this is not a networked or continuous exchange.
+A single-threaded C++20 batch limit-order matching engine with price-time priority,
+partial fills, live order lookup and cancellation, CSV workloads, and repeatable
+matching-only benchmarks. Orders are preloaded before `runEngine()`; this is not a
+continuous or networked exchange.
 
 ## Highlights
 
-- Maintains the highest bid and lowest ask with side-specific ordered price maps.
-- Preserves FIFO priority within each price level with `std::deque`.
-- Matches orders while the best bid is greater than or equal to the best ask.
-- Supports exact fills, partial fills, and in-place residual-quantity updates.
-- Owns each live order once and provides expected `O(1)` read-only lookup by ID.
-- Cancels resting buy or sell orders by ID and removes empty price levels.
-- Removes filled orders and empty price levels automatically.
-- Records each execution with buy order ID, sell order ID, price, and quantity.
-- Generates deterministic synthetic datasets and reports p50, p95, and p99 batch timings.
-- Produces summary, full-trade, benchmark, and two-sided order-book snapshot reports.
+- Maintains best bid and ask with descending buy and ascending sell price maps.
+- Preserves FIFO priority within each price level using `std::deque<Order>`.
+- Supports exact and partial fills with in-place residual-quantity updates.
+- Stores each accepted order once and provides expected `O(1)` read-only lookup by ID.
+- Cancels resting orders by ID and removes empty levels from the active price maps.
+- Marks filled and canceled orders inactive, excluding them from the active book and live
+  lookup while retaining their canonical records.
+- Generates deterministic CSV workloads, records trades, produces four report types, and
+  reports p50, p95, and p99 matching-pass times.
 
-## Development Progression (V1-V5)
+## Architecture Milestones (V1-V5)
 
-These labels describe architectural stages rather than the repository's formal release
-tags. All five stages are represented in the current or historical implementation.
+These labels describe design milestones, not semantic-version releases.
 
-### V1 — Vector-backed prototype (superseded)
-
-- Sketched flat order storage with `std::vector<Order>`.
-- Established the core `Order`, `Trade`, and `OrderBook` types.
-- Defined the basic buy/sell matching requirements before adding indexed price levels.
-
-### V2 — `std::map` price-level book (completed)
-
-- Organized orders into price levels.
-- Sorted buy prices from highest to lowest.
-- Sorted sell prices from lowest to highest.
-- Made the best bid and best ask available at the beginning of each map.
-
-### V3 — FIFO queues at each price level (completed)
-
-- Stores canonical orders in per-level `std::deque<Order>` queues.
-- Preserved price-time priority through FIFO insertion order.
-- Executed the oldest order first when multiple orders share a price.
-- Added partial fills and residual-quantity updates.
-- Removed filled orders and cleaned up empty price levels.
-
-### V4 — Order lookup and cancellation (completed)
-
-- Kept one canonical `Order` in its price-level FIFO instead of duplicating it in the ID
-  index.
-- Made `ordersByID` an expected `O(1)` pointer index into canonical FIFO storage.
-- Added expected `O(1)` read-only lookup of live orders by ID.
-- Added cancellation of resting buy and sell orders by ID.
-- Made filled and canceled IDs unavailable to live lookup and cleaned up empty price levels.
-
-### V5 — CSV I/O and benchmarking (completed)
-
-- Added a Python synthetic-order generator and C++ CSV loader.
-- Added trade, summary, benchmark, and order-book snapshot reports.
-- Benchmarked 10K, 100K, and 1M-order workloads during development.
-- Established a reproducible one-million-order Release benchmark with matching-time,
-  throughput, p50, p95, and p99 reporting.
+- **V1 — Vector prototype:** Established the core types with flat order storage; later
+  superseded.
+- **V2 — Ordered price levels:** Added descending buy and ascending sell `std::map`
+  indexes for constant-time best-price access.
+- **V3 — FIFO and partial fills:** Added per-level `std::deque<Order>` storage,
+  insertion-order priority, and residual-quantity updates.
+- **V4 — Live lookup and cancellation:** Added a non-owning pointer index for expected
+  `O(1)` lookup and ID cancellation while retaining one canonical accepted-order record.
+- **V5 — CSV and benchmarking:** Added deterministic workload generation, CSV loading,
+  reports, and the documented one-million-order matching benchmark.
 
 ## Matching Model
 
-1. CSV row order determines FIFO priority among orders at the same price.
+1. Insertion order determines FIFO priority; for CSV workloads, this is row order.
 2. The descending buy map exposes the highest bid; the ascending sell map exposes the
    lowest ask.
-3. When `bestBid >= bestAsk`, the front order from each price level is eligible to trade.
+3. When `bestBid >= bestAsk`, the oldest live order at each best price is eligible to trade.
 4. Execution quantity is `min(buyRemaining, sellRemaining)`, and partial fills update the
    canonical live orders in place.
 5. The execution price is the current ask price.
-6. Filled orders are marked inactive and skipped by their FIFO queues, empty price levels
-   are removed from the active maps, and matching stops when the best prices no longer
-   cross.
+6. Filled orders are marked inactive and advanced past; empty levels leave the active
+   maps, while canonical records remain allocated. Matching stops when either side is
+   empty or the best prices no longer cross.
 
 ## Core Data Structures
 
@@ -88,12 +56,10 @@ tags. All five stages are represented in the current or historical implementatio
 | `std::vector<std::unique_ptr<PriceLevel>>` | Stable lifetime storage for active and inactive levels | Amortized `O(1)` append |
 | `std::vector<Trade>` | Completed trade records | Amortized `O(1)` append |
 
-`P` is the number of active price levels. Accessing either map's first element gives the
-current best price in constant time. Cancellation costs expected `O(1)` for ID lookup plus
-`O(log P)` to find and, when necessary, erase its active price level. Canonical order
-addresses remain stable as FIFO queues grow. Filled and canceled entries remain as
-inactive records so matching avoids duplicate storage, queue-wide cancellation scans, and
-mass hash-node deallocation; the live-order counts and public lookup exclude them.
+`P` is the number of active price levels. Best-price access is constant time. Cancellation
+combines expected `O(1)` ID lookup with `O(log P)` active-level lookup. Filled and canceled
+records remain allocated with quantity zero until the book is destroyed; active maps,
+live counts, and `findOrder()` exclude them.
 
 ## Live-Order API
 
@@ -105,11 +71,9 @@ const Order* order = book.findOrder(1);
 bool canceled = book.cancelOrder(1);
 ```
 
-`addOrder` returns `false` for a duplicate ID or non-positive quantity without changing
-the book. IDs cannot be reused after fill or cancellation. `findOrder` returns `nullptr`
-when an ID is not live and otherwise returns a read-only pointer that callers should use
-only while the order remains live. `cancelOrder` returns `false` for an ID that is unknown,
-already filled, or already canceled.
+`addOrder` rejects non-positive quantities and any previously accepted ID; IDs are not
+reused. `findOrder` returns only live orders. `cancelOrder` marks a live order inactive and
+returns `false` for unknown or inactive IDs.
 
 ## Requirements
 
@@ -122,38 +86,24 @@ already filled, or already canceled.
 Configure and build an optimized executable:
 
 ```bash
-cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
-cmake --build build-release --parallel
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
 ```
 
 Run the automated correctness suite:
 
 ```bash
-ctest --test-dir build-release --output-on-failure
+ctest --test-dir build --output-on-failure
 ```
 
 Run the included five-order example:
 
 ```bash
-./build-release/matching_engine data/sample_orders.csv data/sample_stats.txt
+./build/matching_engine data/sample_orders.csv data/benchmark_stats.txt
 ```
 
 The executable prompts for one of four report types and writes the selected report to the
 output path.
-
-Generate the canonical one-million-order workload and run the engine:
-
-```bash
-python3 scripts/generate_orders.py
-./build-release/matching_engine data/orders.csv data/stats.txt
-```
-
-The generator is configurable. For example, this command keeps one million orders but
-expands the price range to one million integer levels:
-
-```bash
-python3 scripts/generate_orders.py --orders 1000000 --max-price 1000000 --seed 42
-```
 
 ## CSV Format
 
@@ -163,8 +113,8 @@ id,side,price,quantity
 2,Sell,99,20
 ```
 
-The current parser expects integer IDs, prices, and quantities, plus the exact side values
-`Buy` or `Sell`.
+The documented format uses integer fields and `Buy` or `Sell` side values. Validation is
+intentionally limited; see [Current Limitations](#current-limitations).
 
 ## Report Modes
 
@@ -175,9 +125,12 @@ The current parser expects integer IDs, prices, and quantities, plus the exact s
    matching rates.
 4. **Order-book snapshot:** remaining quantity and order count at every buy and sell price.
 
-## Reproducible Release Benchmark
+## Reproducible 1M-Order Release Benchmark
 
-Generate the seeded workload, build in Release mode, and run the benchmark harness:
+This benchmark measures only `runEngine()` on an already-loaded order book. It excludes
+CSV generation, parsing and loading, report I/O, per-order latency, and network latency.
+
+Generate the seeded workload, build in Release mode, and run the harness:
 
 ```bash
 python3 scripts/generate_orders.py \
@@ -188,8 +141,8 @@ python3 scripts/generate_orders.py \
   --max-quantity 100 \
   --seed 42
 
-cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
-cmake --build build-release --parallel
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
 
 python3 scripts/benchmark.py
 ```
@@ -198,14 +151,12 @@ python3 scripts/benchmark.py
 
 - **Workload:** 1,000,000 orders; uniformly generated buy/sell sides, prices from 1 to
   1,000, and quantities from 1 to 100.
-- **Reproducibility:** Python `random.Random(42)`; generated CSV SHA-256
+- **Dataset identity:** Python `random.Random(42)`; expected generated CSV SHA-256
   `bcbdc762d729408624efa0f755438be933663e17afcf2010a9e0e499f7dffd28`.
 - **Build:** CMake Release with AppleClang flags `-O3 -DNDEBUG`; C++20.
 - **Runs:** five warmups followed by 100 measured fresh-process runs.
 - **Percentiles:** nearest-rank p50, p95, and p99 values over the 100 complete matching
   passes.
-- **Timing boundary:** only `runEngine()` is timed. CSV generation, CSV parsing, order-book
-  loading, pre/post-match counting, and report I/O are excluded.
 - **Execution:** single-threaded.
 
 ### Result
@@ -216,10 +167,6 @@ python3 scripts/benchmark.py
 
 Measured August 9, 2026, on an Apple M5 Pro MacBook Pro (15-core CPU, 48 GB memory),
 macOS 26.6, AppleClang 21.0.0.
-
-Each percentile describes the duration of a complete batch matching pass over an
-already-loaded book. These values are not per-order latency, CSV ingestion throughput,
-network throughput, or a cross-machine performance guarantee.
 
 ## Project Structure
 
@@ -250,22 +197,20 @@ Generated order files, reports, and build directories are intentionally ignored 
 
 ## Current Limitations
 
-- Batch matching rather than continuous matching on order arrival.
-- Limit orders only; no market orders, replacement/amendment, or time-in-force instructions.
-- FIFO priority comes from CSV insertion order rather than stored timestamps.
-- Execution price is always the current ask price.
-- CSV parsing has limited validation: malformed numeric fields can fail, and non-`Buy`
-  side values are treated as sells.
-- Duplicate IDs and non-positive quantities are safely rejected, but the CSV loader does
-  not yet report rejected rows; non-positive prices are not rejected.
-- Canonical accepted-order records are retained until the book is destroyed; a long-running
-  continuous engine would need a reclamation policy for inactive records.
-- No concurrency, networking, persistence, recovery, or self-trade prevention.
+- Batch, single-threaded matching only; no continuous submission, networking, persistence,
+  or recovery.
+- Limit orders only; no market orders, amendment, time-in-force instructions, or self-trade
+  prevention.
+- FIFO uses insertion order rather than stored timestamps, and executions use the current
+  ask price.
+- CSV validation is limited: malformed numeric fields can fail, non-`Buy` sides become
+  sells, duplicate IDs and non-positive quantities are rejected silently, and non-positive
+  prices are accepted.
+- Filled and canceled records remain allocated, and accepted IDs are not reused.
 
 ## Roadmap
 
-- Expand tests for CSV validation, reporting modes, and larger randomized workloads.
-- Validate CSV structure, side values, prices, and quantities with explicit error reporting.
-- Add continuous order submission and order replacement/amendment.
-- Add inactive-record reclamation for a long-running continuous engine.
-- Measure end-to-end ingestion and per-order latency separately from batch matching time.
+- Strengthen CSV validation and add report/CSV regression tests.
+- Add continuous submission and order amendment.
+- Add inactive-record reclamation and an explicit ID-lifecycle policy.
+- Measure end-to-end ingestion and per-order latency separately.
