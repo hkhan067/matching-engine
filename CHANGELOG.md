@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+* Simplified the benchmark runner to use the repository's canonical Release binary and
+  generated-order paths without command-line configuration.
+* Replaced raw timing and median/range output with nearest-rank p50, p95, and p99 batch
+  matching times over 100 measured runs after five warmups.
+
+### Verified Release Benchmark
+
+The canonical one-million-order workload produced p50, p95, and p99 complete matching-pass
+times of 3.936 ms, 4.114 ms, and 4.257 ms, respectively.
+
+---
+
 ## [v1.2.0]
 
 ### Added

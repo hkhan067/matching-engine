@@ -16,7 +16,7 @@ the matching pass begins; this is not a networked or continuous exchange.
 - Supports exact fills, partial fills, and in-place residual-quantity updates.
 - Removes filled orders and empty price levels automatically.
 - Records each execution with buy order ID, sell order ID, price, and quantity.
-- Generates deterministic synthetic datasets and reports repeatable benchmark statistics.
+- Generates deterministic synthetic datasets and reports p50, p95, and p99 batch timings.
 - Produces summary, full-trade, benchmark, and two-sided order-book snapshot reports.
 
 ## Matching Model
@@ -117,11 +117,7 @@ python3 scripts/generate_orders.py \
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
 cmake --build build-release --parallel
 
-python3 scripts/benchmark.py \
-  --binary build-release/matching_engine \
-  --orders data/orders.csv \
-  --warmups 3 \
-  --runs 30
+python3 scripts/benchmark.py
 ```
 
 ### Methodology
@@ -131,23 +127,25 @@ python3 scripts/benchmark.py \
 - **Reproducibility:** Python `random.Random(42)`; generated CSV SHA-256
   `bcbdc762d729408624efa0f755438be933663e17afcf2010a9e0e499f7dffd28`.
 - **Build:** CMake Release with AppleClang flags `-O3 -DNDEBUG`; C++20.
-- **Runs:** three warmups followed by 30 measured fresh-process runs.
+- **Runs:** five warmups followed by 100 measured fresh-process runs.
+- **Percentiles:** nearest-rank p50, p95, and p99 values over the 100 complete matching
+  passes.
 - **Timing boundary:** only `runEngine()` is timed. CSV generation, CSV parsing, order-book
   loading, pre/post-match counting, and report I/O are excluded.
 - **Execution:** single-threaded.
 
 ### Result
 
-| Preloaded orders | Trade executions | Median matching time | Observed range |
-|---:|---:|---:|---:|
-| 1,000,000 | 495,311 | 3.748 ms | 3.608-4.390 ms |
+| Preloaded orders | Trade executions | p50 | p95 | p99 |
+|---:|---:|---:|---:|---:|
+| 1,000,000 | 495,311 | 3.936 ms | 4.114 ms | 4.257 ms |
 
-Environment: Apple M5 Pro MacBook Pro (15-core CPU, 48 GB memory), macOS 26.5.2,
+Environment: Apple M5 Pro MacBook Pro (15-core CPU, 48 GB memory), macOS 26.6,
 AppleClang 21.0.0.
 
-These results measure one batch matching pass over an already-loaded book. They are not
-per-order latency, CSV ingestion throughput, network throughput, or a cross-machine
-performance guarantee.
+Each percentile describes the duration of a complete batch matching pass over an
+already-loaded book. These values are not per-order latency, CSV ingestion throughput,
+network throughput, or a cross-machine performance guarantee.
 
 ## Project Structure
 
