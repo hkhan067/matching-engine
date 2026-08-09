@@ -159,8 +159,8 @@ std::string OrderBook::formatNumberWithCommas(long long number) const
 
 void OrderBook::loadOrdersFromCsvIntoOrder(const std::string& filePath)
 {
-    std::ifstream inputFile(filePath); 
-    
+    std::ifstream inputFile(filePath);
+
     if (!inputFile.is_open())
     {
         std::cout << "Could not open file: " << filePath << std::endl;
@@ -191,7 +191,7 @@ void OrderBook::loadOrdersFromCsvIntoOrder(const std::string& filePath)
             currentOrder.buyOrSell = Side::Buy;
         else
             currentOrder.buyOrSell = Side::Sell;
-        
+
         addOrder(std::move(currentOrder));
     }
     inputFile.close();
@@ -212,9 +212,9 @@ void OrderBook::writeStatsToFile(
         std::cout << "Could not open output file: " << filePath << std::endl;
         return;
     }
-    
+
     int userInput = 0;
-    
+
     while (true)
     {
         std::cout << "Please select report type: " << std::endl;
@@ -223,9 +223,9 @@ void OrderBook::writeStatsToFile(
         std::cout << "3. Benchmark only" << std::endl;
         std::cout << "4. Order book snapshot" << std::endl;
         std::cout << "Enter choice: ";
-        
+
         std::cin >> userInput;
-        
+
         if (std::cin.fail())
         {
             std::cin.clear();
@@ -253,7 +253,7 @@ void OrderBook::writeStatsToFile(
                    << beforeBuyCount + beforeSellCount << std::endl;
         outputFile << "Buy orders before: " << beforeBuyCount << std::endl;
         outputFile << "Sell orders before: " << beforeSellCount << std::endl << std::endl;
-        
+
         outputFile << "Buy orders after: " << afterBuyCount << std::endl;
         outputFile << "Sell orders after: " << afterSellCount << std::endl;
 
@@ -269,9 +269,9 @@ void OrderBook::writeStatsToFile(
 
         for (std::size_t i = 0; i < trades.size(); ++i)
         {
-            outputFile << (i + 1) << ". Buy order ID: " << trades[i].buyOrderID 
-                   << " | Sell order ID: " << trades[i].sellOrderID 
-                   << " | Price: " << trades[i].price 
+            outputFile << (i + 1) << ". Buy order ID: " << trades[i].buyOrderID
+                   << " | Sell order ID: " << trades[i].sellOrderID
+                   << " | Price: " << trades[i].price
                    << " | Quantity: " << trades[i].quantity << std::endl;
         }
     }

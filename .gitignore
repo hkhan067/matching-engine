@@ -49,7 +49,6 @@ __pycache__/
 
 # Generated data/output files
 data/*
-!data/.gitkeep
 
 # Benchmark/report outputs
 reports/
