@@ -1,7 +1,5 @@
 #pragma once
 
-#include <ostream>
-
 enum class Side
 {
     Buy,
@@ -15,5 +13,3 @@ struct Order
     int price;
     int quantity;
 };
-
-std::ostream& operator<<(std::ostream& os, const Order& order);
