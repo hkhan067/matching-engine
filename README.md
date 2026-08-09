@@ -19,6 +19,47 @@ the matching pass begins; this is not a networked or continuous exchange.
 - Generates deterministic synthetic datasets and reports p50, p95, and p99 batch timings.
 - Produces summary, full-trade, benchmark, and two-sided order-book snapshot reports.
 
+## Development Progression (V1-V5)
+
+These labels describe design stages rather than the repository's formal release tags.
+V1-V3 and V5 are represented in the current or historical implementation. V4 is only
+partial because the ID index exists, but safe live-order lookup and cancellation do not.
+
+### V1 — Vector-backed prototype (superseded)
+
+- Sketched flat order storage with `std::vector<Order>`.
+- Established the core `Order`, `Trade`, and `OrderBook` types.
+- Defined the basic buy/sell matching requirements before adding indexed price levels.
+
+### V2 — `std::map` price-level book (completed and superseded)
+
+- Organized orders into price levels.
+- Sorted buy prices from highest to lowest.
+- Sorted sell prices from lowest to highest.
+- Made the best bid and best ask available at the beginning of each map.
+
+### V3 — FIFO queues at each price level (completed)
+
+- Replaced per-level vectors with `std::deque<Order>` queues.
+- Preserved price-time priority through FIFO insertion order.
+- Executed the oldest order first when multiple orders share a price.
+- Added partial fills and residual-quantity updates.
+- Removed filled orders and cleaned up empty price levels.
+
+### V4 — ID indexing and cancellation (partial and planned)
+
+- Added `ordersByID` as an index of loaded-order copies.
+- Still needs synchronization with active quantities and filled orders.
+- Still needs public lookup and cancellation of resting orders by ID.
+
+### V5 — CSV I/O and benchmarking (completed)
+
+- Added a Python synthetic-order generator and C++ CSV loader.
+- Added trade, summary, benchmark, and order-book snapshot reports.
+- Benchmarked 10K, 100K, and 1M-order workloads during development.
+- Established a reproducible one-million-order Release benchmark with matching-time,
+  throughput, p50, p95, and p99 reporting.
+
 ## Matching Model
 
 1. CSV row order determines FIFO priority among orders at the same price.
