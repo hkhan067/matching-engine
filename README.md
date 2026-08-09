@@ -10,7 +10,7 @@ continuous or networked exchange.
 - Maintains best bid and ask with descending buy and ascending sell price maps.
 - Preserves FIFO priority within each price level using `std::deque<Order>`.
 - Supports exact and partial fills with in-place residual-quantity updates.
-- Stores each accepted order once and provides expected `O(1)` read-only lookup by ID.
+- Stores each accepted order once and provides average `O(1)` read-only lookup by ID.
 - Cancels resting orders by ID and removes empty levels from the active price maps.
 - Marks filled and canceled orders inactive, excluding them from the active book and live
   lookup while retaining their canonical records.
