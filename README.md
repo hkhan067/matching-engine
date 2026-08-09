@@ -17,7 +17,7 @@ continuous or networked exchange.
 - Generates deterministic CSV workloads, records trades, produces four report types, and
   reports p50, p95, and p99 matching-pass times.
 
-## Architecture Milestones (V1-V5)
+## Architecture Milestones
 
 These labels describe design milestones, not semantic-version releases.
 
