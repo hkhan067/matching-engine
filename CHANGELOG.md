@@ -2,19 +2,46 @@
 
 All notable changes to this project will be documented in this file.
 
+The V1-V5 labels in the README describe architectural development stages and do not map
+one-to-one to the semantic-version releases below. The pre-release prototype covered V1;
+v1.0.0 consolidated V2, V3, and the first V5 tooling; the current Unreleased work completes
+V4 and continues V5 benchmarking.
+
 ## [Unreleased]
+
+### Added
+
+* Completed the V4 live-order lookup and cancellation stage.
+* Exposed `addOrder(Order)`, `findOrder(int) const`, and `cancelOrder(int)`.
+* Added automated coverage for duplicate IDs, live lookup, partial and exact fills,
+  filled-order removal, head/middle/tail cancellation, empty-level cleanup, FIFO
+  preservation, and storage/index growth.
 
 ### Changed
 
+* Kept one canonical `Order` in each price-level FIFO and changed `ordersByID` into a
+  pointer index over that storage.
+* Tracked live orders separately from inactive filled or canceled records.
+* Replaced duplicated ID-index `Order` values with non-owning `Order*` entries.
+* Made filled and canceled orders unavailable to live lookup and erased empty price levels.
+* Preserved preloaded-order reporting separately from the live-order count.
+* Split the reusable matching-engine core from the command-line executable so CTest can
+  exercise the order-book API directly.
+* Updated the V1-V5 progression to mark V4 complete.
 * Simplified the benchmark runner to use the repository's canonical Release binary and
   generated-order paths without command-line configuration.
 * Replaced raw timing and median/range output with nearest-rank p50, p95, and p99 batch
   matching times over 100 measured runs after five warmups.
 
+### Fixed
+
+* Eliminated stale ID-index copies after partial and complete fills.
+
 ### Verified Release Benchmark
 
 The canonical one-million-order workload produced p50, p95, and p99 complete matching-pass
-times of 3.936 ms, 4.114 ms, and 4.257 ms, respectively.
+times of 4.508 ms, 4.869 ms, and 4.961 ms, respectively, after the V4 storage and
+cancellation changes.
 
 ---
 

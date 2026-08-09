@@ -3,52 +3,75 @@
 #include "Order.h"
 #include "Trade.h"
 
-#include <iostream>
-#include <vector>
-#include <map>
-#include <unordered_map>
-#include <algorithm>
-#include <string>
-#include <functional>
+#include <cstddef>
 #include <deque>
-#include <sstream>
-#include <fstream>
+#include <functional>
+#include <map>
+#include <memory>
+#include <ostream>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 class OrderBook
 {
-    public:
-        OrderBook();
+public:
+    OrderBook();
+    OrderBook(const OrderBook&) = delete;
+    OrderBook& operator=(const OrderBook&) = delete;
+    OrderBook(OrderBook&&) = delete;
+    OrderBook& operator=(OrderBook&&) = delete;
 
-        int getTotalOrderCount() const;
-        int getBuyOrderCount() const;
-        int getSellOrderCount() const;
-        
-        void loadOrdersFromCsvIntoOrder(const std::string& filePath);
-        
-        void writeStatsToFile(
-            const std::string& filePath,
-            int beforeBuyCount,
-            int beforeSellCount,
-            int afterBuyCount,
-            int afterSellCount,
-            double matchTime,
-            double loadToMatchTime) const;
-        
-        void runEngine();
+    bool addOrder(Order order);
+    const Order* findOrder(int orderID) const;
+    bool cancelOrder(int orderID);
 
-        friend std::ostream & operator<<(std::ostream& os, const OrderBook& orders);
-    private:
-        std::unordered_map<int, Order> ordersByID;
-        std::map<int, std::deque<Order>, std::greater<int>> buyOrders; 
-        std::map<int, std::deque<Order>, std::less<int>> sellOrders;
-       
-        std::vector<Trade> trades;
+    int getTotalOrderCount() const;
+    int getBuyOrderCount() const;
+    int getSellOrderCount() const;
 
-        int tradeIDCounter;
-        static constexpr int MAX_CAPACITY = 100000;
+    void loadOrdersFromCsvIntoOrder(const std::string& filePath);
 
-        void matchOrders();
-        void addTrade(const Order& order1, const Order& order2, int tradeQuant, int tradePrice);
-        void addOrder(const Order& order);
-        std::string formatNumberWithCommas(long long number) const;
+    void writeStatsToFile(
+        const std::string& filePath,
+        int beforeBuyCount,
+        int beforeSellCount,
+        int afterBuyCount,
+        int afterSellCount,
+        double matchTime,
+        double loadToMatchTime) const;
+
+    void runEngine();
+
+    friend std::ostream& operator<<(std::ostream& os, const OrderBook& orders);
+
+private:
+    struct PriceLevel
+    {
+        std::deque<Order> orders;
+        std::size_t firstLiveIndex = 0;
+        std::size_t liveOrderCount = 0;
+    };
+
+    using BuyPriceLevels = std::map<int, PriceLevel*, std::greater<int>>;
+    using SellPriceLevels = std::map<int, PriceLevel*, std::less<int>>;
+
+    std::vector<std::unique_ptr<PriceLevel>> priceLevelStorage;
+    std::unordered_map<int, Order*> ordersByID;
+    BuyPriceLevels buyOrders;
+    SellPriceLevels sellOrders;
+    std::vector<Trade> trades;
+    std::size_t liveBuyOrderCount = 0;
+    std::size_t liveSellOrderCount = 0;
+
+    static constexpr int INITIAL_ID_CAPACITY = 100'000;
+
+    static void advanceToNextLiveOrder(PriceLevel& level);
+    void matchOrders();
+    void addTrade(
+        const Order& buyOrder,
+        const Order& sellOrder,
+        int tradeQuantity,
+        int tradePrice);
+    std::string formatNumberWithCommas(long long number) const;
 };
