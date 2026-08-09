@@ -14,6 +14,8 @@ the matching pass begins; this is not a networked or continuous exchange.
 - Preserves FIFO priority within each price level with `std::deque`.
 - Matches orders while the best bid is greater than or equal to the best ask.
 - Supports exact fills, partial fills, and in-place residual-quantity updates.
+- Owns each live order once and provides expected `O(1)` read-only lookup by ID.
+- Cancels resting buy or sell orders by ID and removes empty price levels.
 - Removes filled orders and empty price levels automatically.
 - Records each execution with buy order ID, sell order ID, price, and quantity.
 - Generates deterministic synthetic datasets and reports p50, p95, and p99 batch timings.
@@ -21,9 +23,8 @@ the matching pass begins; this is not a networked or continuous exchange.
 
 ## Development Progression (V1-V5)
 
-These labels describe design stages rather than the repository's formal release tags.
-V1-V3 and V5 are represented in the current or historical implementation. V4 is only
-partial because the ID index exists, but safe live-order lookup and cancellation do not.
+These labels describe architectural stages rather than the repository's formal release
+tags. All five stages are represented in the current or historical implementation.
 
 ### V1 — Vector-backed prototype (superseded)
 
@@ -31,7 +32,7 @@ partial because the ID index exists, but safe live-order lookup and cancellation
 - Established the core `Order`, `Trade`, and `OrderBook` types.
 - Defined the basic buy/sell matching requirements before adding indexed price levels.
 
-### V2 — `std::map` price-level book (completed and superseded)
+### V2 — `std::map` price-level book (completed)
 
 - Organized orders into price levels.
 - Sorted buy prices from highest to lowest.
@@ -40,17 +41,20 @@ partial because the ID index exists, but safe live-order lookup and cancellation
 
 ### V3 — FIFO queues at each price level (completed)
 
-- Replaced per-level vectors with `std::deque<Order>` queues.
+- Stores canonical orders in per-level `std::deque<Order>` queues.
 - Preserved price-time priority through FIFO insertion order.
 - Executed the oldest order first when multiple orders share a price.
 - Added partial fills and residual-quantity updates.
 - Removed filled orders and cleaned up empty price levels.
 
-### V4 — ID indexing and cancellation (partial and planned)
+### V4 — Order lookup and cancellation (completed)
 
-- Added `ordersByID` as an index of loaded-order copies.
-- Still needs synchronization with active quantities and filled orders.
-- Still needs public lookup and cancellation of resting orders by ID.
+- Kept one canonical `Order` in its price-level FIFO instead of duplicating it in the ID
+  index.
+- Made `ordersByID` an expected `O(1)` pointer index into canonical FIFO storage.
+- Added expected `O(1)` read-only lookup of live orders by ID.
+- Added cancellation of resting buy and sell orders by ID.
+- Made filled and canceled IDs unavailable to live lookup and cleaned up empty price levels.
 
 ### V5 — CSV I/O and benchmarking (completed)
 
@@ -66,23 +70,46 @@ partial because the ID index exists, but safe live-order lookup and cancellation
 2. The descending buy map exposes the highest bid; the ascending sell map exposes the
    lowest ask.
 3. When `bestBid >= bestAsk`, the front order from each price level is eligible to trade.
-4. Execution quantity is `min(buyRemaining, sellRemaining)`.
+4. Execution quantity is `min(buyRemaining, sellRemaining)`, and partial fills update the
+   canonical live orders in place.
 5. The execution price is the current ask price.
-6. Filled orders are removed, empty price levels are erased, and matching stops when the
-   best prices no longer cross.
+6. Filled orders are marked inactive and skipped by their FIFO queues, empty price levels
+   are removed from the active maps, and matching stops when the best prices no longer
+   cross.
 
 ## Core Data Structures
 
 | Structure | Purpose | Relevant cost |
 |---|---|---|
-| `std::map<int, std::deque<Order>, std::greater<int>>` | Buy levels from highest to lowest price | `O(log P)` price-level insertion |
-| `std::map<int, std::deque<Order>>` | Sell levels from lowest to highest price | `O(log P)` price-level insertion |
-| `std::deque<Order>` | FIFO order queue within one price level | `O(1)` append, front access, and front removal |
+| `std::deque<Order>` | Canonical FIFO storage within one price level | `O(1)` append and amortized `O(1)` front advancement |
+| `std::unordered_map<int, Order*>` | Non-owning ID index into canonical orders | Expected `O(1)` insert and lookup |
+| `std::map<int, PriceLevel*, std::greater<int>>` | Active buy levels from highest to lowest price | `O(log P)` insertion, lookup, and erase |
+| `std::map<int, PriceLevel*>` | Active sell levels from lowest to highest price | `O(log P)` insertion, lookup, and erase |
+| `std::vector<std::unique_ptr<PriceLevel>>` | Stable lifetime storage for active and inactive levels | Amortized `O(1)` append |
 | `std::vector<Trade>` | Completed trade records | Amortized `O(1)` append |
-| `std::unordered_map<int, Order>` | Loaded-order ID index | Expected `O(1)` lookup |
 
 `P` is the number of active price levels. Accessing either map's first element gives the
-current best price in constant time.
+current best price in constant time. Cancellation costs expected `O(1)` for ID lookup plus
+`O(log P)` to find and, when necessary, erase its active price level. Canonical order
+addresses remain stable as FIFO queues grow. Filled and canceled entries remain as
+inactive records so matching avoids duplicate storage, queue-wide cancellation scans, and
+mass hash-node deallocation; the live-order counts and public lookup exclude them.
+
+## Live-Order API
+
+```cpp
+OrderBook book;
+book.addOrder({1, Side::Buy, 101, 50});
+
+const Order* order = book.findOrder(1);
+bool canceled = book.cancelOrder(1);
+```
+
+`addOrder` returns `false` for a duplicate ID or non-positive quantity without changing
+the book. IDs cannot be reused after fill or cancellation. `findOrder` returns `nullptr`
+when an ID is not live and otherwise returns a read-only pointer that callers should use
+only while the order remains live. `cancelOrder` returns `false` for an ID that is unknown,
+already filled, or already canceled.
 
 ## Requirements
 
@@ -97,6 +124,12 @@ Configure and build an optimized executable:
 ```bash
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
 cmake --build build-release --parallel
+```
+
+Run the automated correctness suite:
+
+```bash
+ctest --test-dir build-release --output-on-failure
 ```
 
 Run the included five-order example:
@@ -179,10 +212,10 @@ python3 scripts/benchmark.py
 
 | Preloaded orders | Trade executions | p50 | p95 | p99 |
 |---:|---:|---:|---:|---:|
-| 1,000,000 | 495,311 | 3.936 ms | 4.114 ms | 4.257 ms |
+| 1,000,000 | 495,311 | 4.508 ms | 4.869 ms | 4.961 ms |
 
-Environment: Apple M5 Pro MacBook Pro (15-core CPU, 48 GB memory), macOS 26.6,
-AppleClang 21.0.0.
+Measured August 9, 2026, on an Apple M5 Pro MacBook Pro (15-core CPU, 48 GB memory),
+macOS 26.6, AppleClang 21.0.0.
 
 Each percentile describes the duration of a complete batch matching pass over an
 already-loaded book. These values are not per-order latency, CSV ingestion throughput,
@@ -209,6 +242,8 @@ matching-engine/
     Order.cpp
     OrderBook.cpp
     Trade.cpp
+  tests/
+    OrderBookTests.cpp
 ```
 
 Generated order files, reports, and build directories are intentionally ignored by Git.
@@ -216,19 +251,21 @@ Generated order files, reports, and build directories are intentionally ignored 
 ## Current Limitations
 
 - Batch matching rather than continuous matching on order arrival.
-- Limit orders only; no market orders, cancel/replace, or time-in-force instructions.
+- Limit orders only; no market orders, replacement/amendment, or time-in-force instructions.
 - FIFO priority comes from CSV insertion order rather than stored timestamps.
 - Execution price is always the current ask price.
-- CSV fields, duplicate IDs, positive prices, and positive quantities are not yet validated.
-- The ID index stores loaded-order copies and is not synchronized after fills, so it is not
-  yet a cancellation-safe active-order index.
+- CSV parsing has limited validation: malformed numeric fields can fail, and non-`Buy`
+  side values are treated as sells.
+- Duplicate IDs and non-positive quantities are safely rejected, but the CSV loader does
+  not yet report rejected rows; non-positive prices are not rejected.
+- Canonical accepted-order records are retained until the book is destroyed; a long-running
+  continuous engine would need a reclamation policy for inactive records.
 - No concurrency, networking, persistence, recovery, or self-trade prevention.
-- Automated correctness tests are planned but not yet implemented.
 
 ## Roadmap
 
-- Add unit tests for price priority, FIFO behavior, partial fills, and non-crossing books.
-- Validate CSV structure, side values, unique IDs, prices, and quantities.
-- Add continuous order submission plus cancellation and replacement.
-- Redesign the ID index to reference active orders safely.
+- Expand tests for CSV validation, reporting modes, and larger randomized workloads.
+- Validate CSV structure, side values, prices, and quantities with explicit error reporting.
+- Add continuous order submission and order replacement/amendment.
+- Add inactive-record reclamation for a long-running continuous engine.
 - Measure end-to-end ingestion and per-order latency separately from batch matching time.

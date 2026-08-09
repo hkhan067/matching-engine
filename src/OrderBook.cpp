@@ -1,25 +1,137 @@
 #include "OrderBook.h"
-#include "Order.h"
 
+#include <algorithm>
+#include <fstream>
+#include <iostream>
 #include <limits>
+#include <sstream>
+#include <utility>
 
-OrderBook::OrderBook() 
-    : tradeIDCounter(1)
+OrderBook::OrderBook()
 {
-    ordersByID.reserve(MAX_CAPACITY);
+    ordersByID.reserve(INITIAL_ID_CAPACITY);
 }
 
-void OrderBook::addOrder(const Order &order)
+bool OrderBook::addOrder(Order order)
 {
-    ordersByID[order.id] = order;
-    if (order.buyOrSell == Side::Buy)
+    if (order.quantity <= 0)
     {
-        buyOrders[order.price].push_back(order);
+        return false;
     }
-    else if (order.buyOrSell == Side::Sell)
+
+    const int orderID = order.id;
+    auto [orderIt, inserted] = ordersByID.emplace(orderID, nullptr);
+    if (!inserted)
     {
-        sellOrders[order.price].push_back(order);
+        return false;
     }
+
+    auto addToSide = [this, &order, orderIt](auto& priceLevels, std::size_t& sideCount)
+    {
+        auto levelIt = priceLevels.find(order.price);
+        bool insertedLevel = levelIt == priceLevels.end();
+
+        if (insertedLevel)
+        {
+            auto newLevel = std::make_unique<PriceLevel>();
+            PriceLevel* level = newLevel.get();
+            priceLevelStorage.push_back(std::move(newLevel));
+            try
+            {
+                levelIt = priceLevels.emplace(order.price, level).first;
+            }
+            catch (...)
+            {
+                priceLevelStorage.pop_back();
+                throw;
+            }
+        }
+
+        PriceLevel& level = *levelIt->second;
+        try
+        {
+            level.orders.push_back(std::move(order));
+        }
+        catch (...)
+        {
+            if (insertedLevel)
+            {
+                priceLevels.erase(levelIt);
+                priceLevelStorage.pop_back();
+            }
+            throw;
+        }
+
+        orderIt->second = &level.orders.back();
+        ++level.liveOrderCount;
+        ++sideCount;
+    };
+
+    try
+    {
+        if (order.buyOrSell == Side::Buy)
+        {
+            addToSide(buyOrders, liveBuyOrderCount);
+        }
+        else
+        {
+            addToSide(sellOrders, liveSellOrderCount);
+        }
+    }
+    catch (...)
+    {
+        ordersByID.erase(orderIt);
+        throw;
+    }
+
+    return true;
+}
+
+const Order* OrderBook::findOrder(int orderID) const
+{
+    auto orderIt = ordersByID.find(orderID);
+    if (orderIt == ordersByID.end() || orderIt->second->quantity == 0)
+    {
+        return nullptr;
+    }
+
+    return orderIt->second;
+}
+
+bool OrderBook::cancelOrder(int orderID)
+{
+    auto orderIt = ordersByID.find(orderID);
+    if (orderIt == ordersByID.end() || orderIt->second->quantity == 0)
+    {
+        return false;
+    }
+
+    Order* order = orderIt->second;
+    auto cancelFromSide = [order](auto& priceLevels, std::size_t& sideCount)
+    {
+        auto levelIt = priceLevels.find(order->price);
+        if (levelIt == priceLevels.end())
+        {
+            return false;
+        }
+
+        PriceLevel& level = *levelIt->second;
+        order->quantity = 0;
+        --level.liveOrderCount;
+        --sideCount;
+        advanceToNextLiveOrder(level);
+
+        if (level.liveOrderCount == 0)
+        {
+            priceLevels.erase(levelIt);
+        }
+
+        return true;
+    };
+
+    return order->buyOrSell == Side::Buy
+        ? cancelFromSide(buyOrders, liveBuyOrderCount)
+        : cancelFromSide(sellOrders, liveSellOrderCount);
 }
 
 std::string OrderBook::formatNumberWithCommas(long long number) const
@@ -80,7 +192,7 @@ void OrderBook::loadOrdersFromCsvIntoOrder(const std::string& filePath)
         else
             currentOrder.buyOrSell = Side::Sell;
         
-        addOrder(currentOrder);
+        addOrder(std::move(currentOrder));
     }
     inputFile.close();
 }
@@ -137,7 +249,8 @@ void OrderBook::writeStatsToFile(
 
         outputFile << "SUMMARY REPORT" << std::endl << std::endl;
 
-        outputFile << "Orders loaded: " << ordersByID.size() << std::endl;
+        outputFile << "Orders loaded: "
+                   << beforeBuyCount + beforeSellCount << std::endl;
         outputFile << "Buy orders before: " << beforeBuyCount << std::endl;
         outputFile << "Sell orders before: " << beforeSellCount << std::endl << std::endl;
         
@@ -154,7 +267,7 @@ void OrderBook::writeStatsToFile(
 
         outputFile << "FULL TRADE REPORT" << std::endl << std::endl;
 
-        for (size_t i = 0; i < trades.size(); ++i)
+        for (std::size_t i = 0; i < trades.size(); ++i)
         {
             outputFile << (i + 1) << ". Buy order ID: " << trades[i].buyOrderID 
                    << " | Sell order ID: " << trades[i].sellOrderID 
@@ -166,7 +279,8 @@ void OrderBook::writeStatsToFile(
     {
         double matchingSeconds = matchTime / 1000.0;
 
-        long long ordersLoaded = static_cast<long long>(getTotalOrderCount());
+        long long ordersLoaded = static_cast<long long>(beforeBuyCount)
+            + static_cast<long long>(beforeSellCount);
         long long tradesExecuted = static_cast<long long>(trades.size());
 
         long long ordersPerSec = 0;
@@ -202,34 +316,32 @@ void OrderBook::writeStatsToFile(
 
         outputFile << "Remaining buy side: " << std::endl;
 
-        std::map<int, std::deque<Order>, std::greater<int>>::const_iterator buyIt;
-        for (buyIt = buyOrders.cbegin(); buyIt != buyOrders.cend(); ++buyIt)
+        for (const auto& [price, levelPointer] : buyOrders)
         {
             int totalQuantity = 0;
-            std::deque<Order>::const_iterator it;
-            for (it = buyIt->second.begin(); it != buyIt->second.end(); ++it)
+            const PriceLevel& level = *levelPointer;
+            for (std::size_t i = level.firstLiveIndex; i < level.orders.size(); ++i)
             {
-                totalQuantity += it->quantity;
+                totalQuantity += level.orders[i].quantity;
             }
-            outputFile << "Price " << buyIt->first 
-                      << " | Orders: " << static_cast<int>(buyIt->second.size())
+            outputFile << "Price " << price
+                      << " | Orders: " << level.liveOrderCount
                       << " | Total Quantity: " << totalQuantity
                       << std::endl;
         }
 
         outputFile << std::endl << "Remaining sell side: " << std::endl;
 
-        std::map<int, std::deque<Order>, std::less<int>>::const_iterator sellIt;
-        for (sellIt = sellOrders.cbegin(); sellIt != sellOrders.cend(); ++sellIt)
+        for (const auto& [price, levelPointer] : sellOrders)
         {
             int totalQuantity = 0;
-            std::deque<Order>::const_iterator it;
-            for (it = sellIt->second.begin(); it != sellIt->second.end(); ++it)
+            const PriceLevel& level = *levelPointer;
+            for (std::size_t i = level.firstLiveIndex; i < level.orders.size(); ++i)
             {
-                totalQuantity += it->quantity;
+                totalQuantity += level.orders[i].quantity;
             }
-            outputFile << "Price " << sellIt->first
-                       << " | Orders: " << static_cast<int>(sellIt->second.size())
+            outputFile << "Price " << price
+                       << " | Orders: " << level.liveOrderCount
                        << " | Total Quantity: " << totalQuantity
                        << std::endl;
         }
@@ -244,37 +356,34 @@ void OrderBook::runEngine()
 
 int OrderBook::getTotalOrderCount() const
 {
-    return static_cast<int>(ordersByID.size());
+    return static_cast<int>(liveBuyOrderCount + liveSellOrderCount);
 }
 
 int OrderBook::getBuyOrderCount() const
 {
-    int numBuyOrders = 0;
-    std::map<int, std::deque<Order>, std::greater<int>>::const_iterator buyIt;
-    for (buyIt = buyOrders.begin(); buyIt != buyOrders.end(); ++buyIt)
-    {
-        numBuyOrders += buyIt->second.size();
-    }
-    return numBuyOrders;
+    return static_cast<int>(liveBuyOrderCount);
 }
 
 int OrderBook::getSellOrderCount() const
 {
-    int numSellOrders = 0;
-    std::map<int, std::deque<Order>, std::less<int>>::const_iterator sellIt;
-    for (sellIt = sellOrders.begin(); sellIt != sellOrders.end(); ++sellIt)
+    return static_cast<int>(liveSellOrderCount);
+}
+
+void OrderBook::advanceToNextLiveOrder(PriceLevel& level)
+{
+    while (level.firstLiveIndex < level.orders.size()
+        && level.orders[level.firstLiveIndex].quantity == 0)
     {
-        numSellOrders += sellIt->second.size();
+        ++level.firstLiveIndex;
     }
-    return numSellOrders;
 }
 
 void OrderBook::matchOrders()
 {
     while (!buyOrders.empty() && !sellOrders.empty())
     {
-        std::map<int, std::deque<Order>, std::greater<int>>::iterator buyIt = buyOrders.begin();
-        std::map<int, std::deque<Order>, std::less<int>>::iterator sellIt = sellOrders.begin();
+        auto buyIt = buyOrders.begin();
+        auto sellIt = sellOrders.begin();
 
         int topBuyOrder = buyIt->first;
         int topSellOrder = sellIt->first;
@@ -284,52 +393,62 @@ void OrderBook::matchOrders()
             break;
         }
 
-        Order& buyOrder = buyIt->second.front();
-        Order& sellOrder = sellIt->second.front();
+        PriceLevel& buyLevel = *buyIt->second;
+        PriceLevel& sellLevel = *sellIt->second;
+        Order& buyOrder = buyLevel.orders[buyLevel.firstLiveIndex];
+        Order& sellOrder = sellLevel.orders[sellLevel.firstLiveIndex];
 
         int tradeQuantity = std::min(buyOrder.quantity, sellOrder.quantity);
+
+        addTrade(buyOrder, sellOrder, tradeQuantity, sellOrder.price);
 
         buyOrder.quantity -= tradeQuantity;
         sellOrder.quantity -= tradeQuantity;
 
-        addTrade(buyOrder, sellOrder, tradeQuantity, sellOrder.price);
-
         if (buyOrder.quantity == 0)
         {
-            buyIt->second.pop_front();
+            --buyLevel.liveOrderCount;
+            --liveBuyOrderCount;
+            advanceToNextLiveOrder(buyLevel);
         }
 
         if (sellOrder.quantity == 0)
         {
-            sellIt->second.pop_front();
+            --sellLevel.liveOrderCount;
+            --liveSellOrderCount;
+            advanceToNextLiveOrder(sellLevel);
         }
 
-        if (buyIt->second.empty())
+        if (buyLevel.liveOrderCount == 0)
         {
             buyOrders.erase(buyIt);
         }
 
-        if (sellIt->second.empty())
+        if (sellLevel.liveOrderCount == 0)
         {
             sellOrders.erase(sellIt);
         }
     }
 }
 
-void OrderBook::addTrade(const Order &buyOrder, const Order &sellOrder, int tradeQuant, int tradePrice)
+void OrderBook::addTrade(
+    const Order& buyOrder,
+    const Order& sellOrder,
+    int tradeQuantity,
+    int tradePrice)
 {
     Trade trade;
     trade.buyOrderID = buyOrder.id;
     trade.sellOrderID = sellOrder.id;
-    trade.quantity = tradeQuant;
+    trade.quantity = tradeQuantity;
     trade.price = tradePrice;
     trades.push_back(trade);
-    ++tradeIDCounter;
 }
 
-std::ostream &operator<<(std::ostream &os, const OrderBook &orders)
+std::ostream& operator<<(std::ostream& os, const OrderBook& orders)
 {
-    os << "Number of orders: " << orders.getTotalOrderCount() << "\nNumber of buy orders: " <<
-    orders.getBuyOrderCount() << "\nNumber of sell orders: " << orders.getSellOrderCount() << "\n";
+    os << "Number of live orders: " << orders.getTotalOrderCount()
+       << "\nNumber of buy orders: " << orders.getBuyOrderCount()
+       << "\nNumber of sell orders: " << orders.getSellOrderCount() << "\n";
     return os;
 }
